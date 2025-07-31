@@ -7,12 +7,18 @@ import (
 	"os/signal"
 	"syscall"
 
+	"charlotte/task/internal/config"
 	"charlotte/task/internal/server"
 )
 
 func main() {
+	// Initialize configuration
+	if err := config.Init(); err != nil {
+		log.Fatalf("Failed to initialize config: %v", err)
+	}
+
 	// Create and start server
-	srv := server.New("8080")
+	srv := server.New(config.ServerPort)
 
 	// Start server in a goroutine
 	go func() {
