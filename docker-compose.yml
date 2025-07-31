@@ -17,6 +17,23 @@ services:
       timeout: 20s
       retries: 3
 
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.goose
+    command: [
+      "-dir",
+      "/go/app/migrations",
+      "mysql",
+      "root:password@tcp(mysql:3306)/task_db",
+      "up"
+    ]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - app-network
+
   app:
     build: .
     ports:
@@ -31,6 +48,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - app-network
 
