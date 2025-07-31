@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"charlotte/task/internal/task"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -39,10 +41,22 @@ func (s *Server) Stop() error {
 func newRouter() *gin.Engine {
 	router := gin.New()
 
+	// Initialize task handler
+	h := task.NewHandler()
+
 	// Root route
 	router.GET("/health", func(c *gin.Context) {
 		c.String(http.StatusOK, "Hello, server!")
 	})
+
+	// API v1 group
+	v1 := router.Group("/api/v1")
+	{
+		v1.GET("/tasks", h.ListTask)
+		v1.POST("/tasks", h.CreateTask)
+		v1.PUT("/tasks/:id", h.UpdateTask)
+		v1.DELETE("/tasks/:id", h.DeleteTask)
+	}
 
 	return router
 }
