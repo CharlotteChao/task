@@ -1,11 +1,26 @@
 package task
 
-// NewHandler creates and returns a new Handler instance
+import "sync"
+
+var (
+	onceHandler sync.Once
+	handler     *Handler
+
+	onceRepo sync.Once
+	repo     Repository
+)
+
 func NewHandler() *Handler {
-	return newHandler()
+	onceHandler.Do(func() {
+		handler = newHandler()
+	})
+	return handler
 }
 
 // NewRepository creates and returns a new Repository instance
 func NewRepository() Repository {
-	return newRepository()
+	onceRepo.Do(func() {
+		repo = newRepository()
+	})
+	return repo
 }
