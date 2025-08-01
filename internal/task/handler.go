@@ -1,18 +1,22 @@
+//go:generate mockgen -source repository.go -destination repository_mock.go -package task
 package task
 
 import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 type Handler struct {
-	repo Repository
+	repo     Repository
+	validate *validator.Validate
 }
 
 func newHandler() *Handler {
 	return &Handler{
-		repo: NewRepository(),
+		repo:     NewRepository(),
+		validate: validator.New(),
 	}
 }
 
@@ -24,19 +28,19 @@ func (h *Handler) ListTask(c *gin.Context) {
 
 // CreateTask handles POST requests to create a new task
 func (h *Handler) CreateTask(c *gin.Context) {
-	var task Task
-	if err := c.ShouldBindJSON(&task); err != nil {
+	var req CreateTaskRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
 		return
 	}
 
-	createdTask, err := h.repo.CreateTask(task.Name, task.Status)
+	task, err := h.repo.CreateTask(req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusCreated, createdTask)
+	c.JSON(http.StatusCreated, task)
 }
 
 // UpdateTask handles PUT requests to update an existing task
@@ -47,20 +51,19 @@ func (h *Handler) UpdateTask(c *gin.Context) {
 		return
 	}
 
-	var task Task
-	if err := c.ShouldBindJSON(&task); err != nil {
+	var updateReq UpdateTaskRequest
+	if err := c.ShouldBindJSON(&updateReq); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
 		return
 	}
 
-	task.ID = req.ID
-	updatedTask, err := h.repo.UpdateTask(&task)
+	task, err := h.repo.UpdateTask(req.ID, updateReq)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, updatedTask)
+	c.JSON(http.StatusOK, task)
 }
 
 // DeleteTask handles DELETE requests to delete a task by ID
