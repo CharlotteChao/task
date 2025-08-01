@@ -1,7 +1,7 @@
-//go:generate mockgen -source repository.go -destination repository_mock.go -package task
 package task
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -59,6 +59,14 @@ func (h *Handler) UpdateTask(c *gin.Context) {
 
 	task, err := h.repo.UpdateTask(req.ID, updateReq)
 	if err != nil {
+		if errors.Is(err, ErrTaskNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Task not found"})
+			return
+		}
+		if errors.Is(err, ErrInvalidTaskID) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid task ID"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -76,6 +84,10 @@ func (h *Handler) DeleteTask(c *gin.Context) {
 
 	err := h.repo.DeleteTaskByID(req.ID)
 	if err != nil {
+		if errors.Is(err, ErrTaskNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Task not found"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
